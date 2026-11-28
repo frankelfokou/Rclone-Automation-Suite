@@ -41,7 +41,7 @@ Sincronizzazione bidirezionale tra due cartelle locali e i rispettivi remote Goo
 │   └── rclone_watch_bisync.sh  # watcher realtime con retry
 ├── systemd/user/             # unità, timer, logrotate utente e file .env
 ├── tests/                    # suite di test, un file per modulo
-└── android/                  # documentazione Android (non modificare)
+└── android/                  # adattamento Termux (wrapper + shim, non tocca scripts/)
 ```
 
 `scripts/lib/common.sh` raccoglie tutto ciò che bisync e sync condividono: logging, notifiche con deduplica, validazione, percorsi, lock, safety check, classificazione degli errori, analisi del danno, guard degli invarianti, quarantena e stato persistente. Gli entrypoint fanno solo orchestrazione e lo caricano con `. "${SCRIPT_DIR}/lib/common.sh"`, quindi lo stesso codice gira dal repository e da `~/.bin` dopo l'installazione.

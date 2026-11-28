@@ -1,0 +1,42 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# bin/notify-send — shim: accetta la forma usata da common.sh:341-345
+#   notify-send -u <urgenza> -i <icona> -a <app> <titolo> <messaggio>
+# e la traduce in termux-notification. Se termux-api manca, esce 0 in silenzio:
+# una notifica persa non deve far fallire una sincronizzazione.
+
+set -u
+
+urgency="normal"
+icon=""
+app="Rclone Script"
+
+while getopts "u:i:a:" opt; do
+    case "$opt" in
+        u) urgency="$OPTARG" ;;
+        i) icon="$OPTARG" ;;
+        a) app="$OPTARG" ;;
+        *) ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+title="${1:-${app}}"
+body="${2:-}"
+
+case "$urgency" in
+    critical) priority="high" ;;
+    low) priority="low" ;;
+    *) priority="default" ;;
+esac
+
+if ! command -v termux-notification >/dev/null 2>&1; then
+    exit 0
+fi
+
+termux-notification \
+    --title "${title}" \
+    --content "${body}" \
+    --priority "${priority}" \
+    --id rclone-sync >/dev/null 2>&1 || true
+
+exit 0

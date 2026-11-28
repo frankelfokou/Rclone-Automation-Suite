@@ -1,5 +1,12 @@
 # Adattamento Script Rclone per Termux (Android)
 
+> **Aggiornamento 2026-11-28 — implementato con i wrapper.** Le sezioni 1-6
+> descrivono le modifiche che sarebbero servite copiando gli script. La suite ora
+> gira su Termux **senza toccare `scripts/`**: `termux-env.sh` sovrascrive
+> `RCLONE_BIN`/`NOTIFY_BIN`, `bin/notify-send` traduce in `termux-notification`,
+> e i due `*_termux.sh` delegano agli script originali. La sezione 8 è l'unica
+> operativa; le sezioni 2-6 restano come traccia del perché non servono più.
+
 ## Panoramica
 
 Questo documento descrive i prerequisiti e le modifiche necessarie per rendere gli script `rclone_bisync.sh` e `rclone_sync.sh` compatibili con **Termux** (ambiente terminale per Android).
@@ -303,20 +310,34 @@ fi
 
 ---
 
-## 8. Verifica finale
+## 8. Uso su Termux (implementato)
 
-Dopo aver applicato le modifiche, esegui uno script in modalità debug per verificare:
+Non serve copiare né adattare gli script: `android/` contiene wrapper e shim che
+delegano a `scripts/`. `scripts/`, `systemd/` e `config/` restano invariati.
 
 ```bash
-cd $HOME/.personal/rclone-automation-suite/android
-chmod +x rclone_bisync_termux.sh
-DEBUG_MODE=1 ./rclone_bisync_termux.sh $HOME/test-local GDrive-Test:test-remote
+# prerequisiti (una volta)
+pkg install -y rclone bash util-linux findutils termux-api
+
+# esecuzione
+cd $HOME/.personal/rclone-automation-suite
+bash android/rclone_bisync_termux.sh "$HOME/GDrive-F4Frank" "GDrive-F4Frank:"
+bash android/rclone_sync_termux.sh "GDrive-F4Frank:" "Mega:GDrive-F4Frank"
 ```
 
-Controlla che:
+I wrapper esportano `RCLONE_BIN=rclone`, `RCLONE_CONFIG_DIR=$HOME/.config/rclone`
+e `NOTIFY_BIN=android/bin/notify-send`; ogni valore si può forzare da ambiente
+prima della chiamata (`termux-env.sh` usa `${VAR:-default}`).
 
-- Le notifiche arrivino correttamente
-- I lock file vengano creati in `$HOME/.config/rclone/conf_dir_*/lock_files/`
-- I log vengano scritti in `$HOME/.config/rclone/conf_dir_*/log_files/`
-- Il safety check con `lsof` (se installato) funzioni
-- La rotazione manuale dei log (se implementata) funzioni
+Notifiche: `android/bin/notify-send` accetta le opzioni di `notify-send`
+(`-u`, `-i`, `-a`) e le traduce in `termux-notification`; senza `termux-api`
+esce 0 in silenzio, così una notifica persa non fa fallire una sync.
+
+Verifica (gira su Linux, senza telefono):
+
+```bash
+bash android/tests/run_android_tests.sh   # 11 assert: sintassi, wrapper, shim, dipendenze
+```
+
+Sul telefono il primo giro va fatto a mano con un remote di prova: i test non
+coprono la configurazione reale di rclone né le notifiche di sistema.

@@ -189,7 +189,12 @@ rclone-automation-suite/
 │   ├── test_30_setup_contract.sh
 │   └── test_40_flags.sh
 └── android/
-    └── IMPLEMENTATION.md         # non modificare
+    ├── IMPLEMENTATION.md         # guida Termux (sezioni 2-6: traccia storica)
+    ├── termux-env.sh             # ambiente Termux (source-only)
+    ├── rclone_bisync_termux.sh   # wrapper -> scripts/rclone_bisync.sh
+    ├── rclone_sync_termux.sh     # wrapper -> scripts/rclone_sync.sh
+    ├── bin/notify-send           # shim -> termux-notification
+    └── tests/run_android_tests.sh
 ```
 
 ### 3.5 Struttura a runtime
