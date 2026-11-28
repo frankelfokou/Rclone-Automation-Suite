@@ -40,15 +40,17 @@ ok "bash -n su tutti i file di android/" "$syntax_ok"
 echo "2) wrapper senza argomenti"
 for w in android/rclone_bisync_termux.sh android/rclone_sync_termux.sh; do
     rm -f "$tmp/marker"
-    PATH="$tmp/bin:$PATH" RCLONE_CONFIG_DIR="$tmp/cfg-$(basename "$w")" \
-        bash "$w" >/dev/null 2>&1
+    target="$(basename "$w" _termux.sh)"
+    out="$(PATH="$tmp/bin:$PATH" RCLONE_CONFIG_DIR="$tmp/cfg-$(basename "$w")" \
+        bash "$w" 2>&1)"
     code=$?
-    if [ "$code" -ne 0 ] && [ ! -e "$tmp/marker" ]; then
-        ok "$(basename "$w"): exit != 0 e rclone non invocato" 1
-    else
-        ok "$(basename "$w"): exit != 0 e rclone non invocato" 0
-        echo "       exit=$code marker=$([ -e "$tmp/marker" ] && echo presente || echo assente)"
-    fi
+    ok "$(basename "$w"): exit != 0 e diverso da 127" \
+        "$([ "$code" -ne 0 ] && [ "$code" -ne 127 ] && echo 1 || echo 0)"
+    # 127 vorrebbe dire "exec fallito": il wrapper non sarebbe arrivato allo script
+    ok "$(basename "$w"): l'exec arriva a scripts/${target}.sh" \
+        "$(printf '%s' "$out" | grep -q "scripts/${target}.sh" && echo 1 || echo 0)"
+    ok "$(basename "$w"): rclone non invocato" \
+        "$([ ! -e "$tmp/marker" ] && echo 1 || echo 0)"
 done
 
 echo "3) shim delle notifiche"

@@ -14,9 +14,7 @@ export NOTIFY_APP="${NOTIFY_APP:-Rclone Script}"
 # Lo shim accetta le opzioni di notify-send; se termux-api manca esce 0.
 export NOTIFY_ENABLED="${NOTIFY_ENABLED:-1}"
 
-# Android sospende i processi in background: il wake lock mantiene la sync viva.
-if command -v termux-wake-lock >/dev/null 2>&1; then
-    termux-wake-lock rclone-sync 2>/dev/null || true
-fi
+# Wake lock e avvio automatico (Termux:Boot, cronie) restano manuali: qui solo
+# ambiente. Vedi android/IMPLEMENTATION.md §6.
 
 # La rotazione dei log la fa già common.sh dove serve: qui non si duplica.

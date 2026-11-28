@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | Wrapper senza argomenti | `bash android/rclone_bisync_termux.sh; echo $?` | codice ≠ 0, nessuna invocazione di `rclone` |
 | Sintassi | `for f in android/*.sh android/bin/*; do bash -n "$f"; done` | nessun output |
-| Mapping notifiche | `android/tests/run_android_tests.sh` | 11 ok, exit 0 |
+| Mapping notifiche | `android/tests/run_android_tests.sh` | 15 ok, exit 0 |
 | Termux API assente | `PATH=/usr/bin:/bin android/bin/notify-send -u normal "t" "m"; echo $?` | `0`, stdout vuoto |
 | Nessuna dipendenza Linux | `rg -n "/usr/bin/rclone\|systemctl\|logrotate\|sudo" android/*.sh android/bin/` | nessun risultato |
 | Non-regressione | `bash tests/run_all.sh` | 8 file passati, 0 falliti |

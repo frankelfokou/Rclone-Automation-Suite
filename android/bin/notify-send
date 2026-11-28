@@ -3,6 +3,9 @@
 #   notify-send -u <urgenza> -i <icona> -a <app> <titolo> <messaggio>
 # e la traduce in termux-notification. Se termux-api manca, esce 0 in silenzio:
 # una notifica persa non deve far fallire una sincronizzazione.
+#
+# Lo shebang è il path Termux: `common.sh` invoca questo file come eseguibile,
+# quindi su Linux (test compresi) va lanciato con `bash bin/notify-send`.
 
 set -u
 
@@ -36,7 +39,6 @@ fi
 termux-notification \
     --title "${title}" \
     --content "${body}" \
-    --priority "${priority}" \
-    --id rclone-sync >/dev/null 2>&1 || true
+    --priority "${priority}" >/dev/null 2>&1 || true
 
 exit 0

@@ -336,7 +336,7 @@ esce 0 in silenzio, così una notifica persa non fa fallire una sync.
 Verifica (gira su Linux, senza telefono):
 
 ```bash
-bash android/tests/run_android_tests.sh   # 11 assert: sintassi, wrapper, shim, dipendenze
+bash android/tests/run_android_tests.sh   # 15 assert: sintassi, wrapper, shim, dipendenze
 ```
 
 Sul telefono il primo giro va fatto a mano con un remote di prova: i test non
