@@ -1042,7 +1042,7 @@ L'avviso "Command ... is not executable" è atteso finché `setup.sh` non ha cop
 | File | Copertura |
 | --- | --- |
 | `tests/test_00_static.sh` | Sintassi, presenza dei file, riferimenti incrociati nella documentazione, flag di auto-riparazione, protezione delle cancellazioni. |
-| `tests/test_05_common.sh` | Contratti di `scripts/lib/common.sh`: costanti, validazione, percorsi, log, `run_rclone`, marker, gate lsof, controlli remote/locali. |
+| `tests/test_05_common.sh` | Contratti di `scripts/lib/common.sh`: costanti, validazione, percorsi, log, `run_rclone`, marker, gate lsof, controlli remote/locali, assenza di falsi negativi da SIGPIPE con `pipefail`. |
 | `tests/test_10_bisync.sh` | Lock, rinvii, resync, marker, errori di `rclone_bisync.sh`. |
 | `tests/test_15_sync.sh` | Validazione, run normale, lock 201/202, cancellazioni bloccate, errori di `rclone_sync.sh`. |
 | `tests/test_20_watcher.sh` | Gate lsof, ripresa, evento durante la run, debounce, eventi transitori ignorati, retry automatico, rispetto del cooldown, cleanup. |
@@ -1289,6 +1289,7 @@ Solo dopo l'esito positivo si aggiunge il flag al blocco `RCLONE_CMD` e si usa `
 | `bisync` lento su alberi grandi | listing completi | valutare `--disable ListR`, ridurre la frequenza |
 | Notifiche assenti | `NOTIFY_ENABLED=0`, DBus non raggiungibile o livello sotto `NOTIFY_MIN_LEVEL` | verificare `DBUS_SESSION_BUS_ADDRESS`; i messaggi restano nel log |
 | Notifica ripetuta a ogni run | chiave di deduplica non azzerata | controllare `state/notify_<chiave>`; `notify_clear` avviene al successo |
+| `Il remote ... non è configurato in rclone` (sporadico) | con `set -o pipefail` un `rclone listremotes \| grep -q` poteva fallire per SIGPIPE (grep esce alla prima riga) | risolto: confronto in bash senza pipeline; verificare comunque `rclone listremotes` |
 | `Permission denied` sui file in `~/.bin` | file rimasti `root:root` | `sudo ./setup.sh` (ora esegue `chown`) |
 | `logrotate.service` fallisce ogni notte | ACL/SELinux sulla home | normale: la rotazione è `rclone-logrotate.timer` (utente), le definizioni di sistema sono rimosse |
 

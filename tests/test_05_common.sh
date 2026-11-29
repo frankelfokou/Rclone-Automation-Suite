@@ -43,6 +43,22 @@ assert_eq 0 "$?" "remote configurato -> 0"
 ( require_configured_remote nope ) >/dev/null 2>&1
 assert_eq 1 "$?" "remote non configurato -> 1"
 
+printf '\n-- remote configurato con output grande --\n'
+# Regressione: `rclone listremotes | grep -q` faceva uscire grep alla prima
+# riga, rclone riceveva SIGPIPE e con `set -o pipefail` la pipeline risultava
+# fallita (~0,15% dei run): falso "remote non configurato".
+cat > "$TEST_TMP/bin/rclone-noisy" <<'EOS'
+#!/bin/bash
+printf 'tst:\n'
+for i in $(seq 1 20000); do printf 'altro-%s:\n' "$i"; done
+EOS
+chmod +x "$TEST_TMP/bin/rclone-noisy"
+
+( RCLONE_BIN="$TEST_TMP/bin/rclone-noisy" require_configured_remote tst ) >/dev/null 2>&1
+assert_eq 0 "$?" "output grande: nessun falso negativo (SIGPIPE)"
+( RCLONE_BIN="$TEST_TMP/bin/rclone-noisy" require_configured_remote nope ) >/dev/null 2>&1
+assert_eq 1 "$?" "output grande: remote assente comunque rifiutato"
+
 printf '\n-- percorsi e preparazione --\n'
 init_rclone_paths "tst" "bisync" "bisync-tst.log"
 assert_eq "$TEST_TMP/conf/conf_dir_tst" "$CONF_DIR" "CONF_DIR"

@@ -403,12 +403,21 @@ $3" ERROR
 }
 
 require_configured_remote() { # remote_name
-    if ! "$RCLONE_BIN" listremotes | grep -q "^${1}:"; then
-        local msg="Il remote '$1' non è configurato in rclone."
-        log_error "$msg"
-        send_notification "$msg" ERROR
-        exit "$EXIT_ERROR"
-    fi
+    local listing
+
+    # Confronto in bash, non con `rclone listremotes | grep -q`: grep esce
+    # appena trova la riga, rclone riceve SIGPIPE e con `set -o pipefail` la
+    # pipeline risulta fallita. Il risultato era un falso "remote non
+    # configurato" ogni qualche centinaio di run (~0,15%).
+    listing="$("$RCLONE_BIN" listremotes 2>/dev/null || true)"
+    case $'\n'"$listing" in
+        *$'\n'"${1}:"*) return 0 ;;
+    esac
+
+    local msg="Il remote '$1' non è configurato in rclone."
+    log_error "$msg"
+    send_notification "$msg" ERROR
+    exit "$EXIT_ERROR"
 }
 
 # --- Percorsi ---
@@ -588,7 +597,8 @@ remote_is_reachable() {
 remote_has_check_file() { # remote_path
     local listing
     listing="$("$RCLONE_BIN" lsf "$1" 2>/dev/null || true)"
-    printf '%s\n' "$listing" | grep -qx 'RCLONE_TEST'
+    # Here-string: nessuna pipeline, quindi nessun SIGPIPE con pipefail.
+    grep -qx 'RCLONE_TEST' <<< "$listing"
 }
 
 ensure_remote_check_file() { # remote_path
@@ -654,28 +664,28 @@ is_critical_rc() {
 }
 
 # --- Classificazione degli errori ---
+# Tutti i riconoscitori usano here-string e non `printf | grep`: grep -qi esce
+# alla prima corrispondenza, printf riceve SIGPIPE e con `set -o pipefail` la
+# funzione risulterebbe falsa proprio quando il pattern c'è.
 
 is_network_error() {
-    printf '%s' "$1" | grep -qiE \
-        'dial tcp|no such host|network is unreachable|connection refused|connection reset|i/o timeout|tls handshake timeout|temporary failure in name resolution|context deadline exceeded|proxyconnect|unexpected EOF|: EOF'
+    grep -qiE 'dial tcp|no such host|network is unreachable|connection refused|connection reset|i/o timeout|tls handshake timeout|temporary failure in name resolution|context deadline exceeded|proxyconnect|unexpected EOF|: EOF' <<< "$1"
 }
 
 is_auth_error() {
-    printf '%s' "$1" | grep -qiE \
-        '401|invalid authentication credentials|token has been expired|invalid_grant|oauth2: cannot fetch token'
+    grep -qiE '401|invalid authentication credentials|token has been expired|invalid_grant|oauth2: cannot fetch token' <<< "$1"
 }
 
 is_rate_limit_error() {
-    printf '%s' "$1" | grep -qiE \
-        'rate limit|quota|userRateLimitExceeded|too many requests|429'
+    grep -qiE 'rate limit|quota|userRateLimitExceeded|too many requests|429' <<< "$1"
 }
 
 is_retryable_without_resync() {
-    printf '%s' "$1" | grep -qi 'retryable without --resync'
+    grep -qi 'retryable without --resync' <<< "$1"
 }
 
 is_too_many_deletes() {
-    printf '%s' "$1" | grep -qi 'too many deletes'
+    grep -qi 'too many deletes' <<< "$1"
 }
 
 classify_bisync_failure() { # rc, output
@@ -731,8 +741,14 @@ bisync_prev_counts() { # remote_name -> "path1 path2"
     local p1 p2
 
     [ -d "$BISYNC_CACHE_DIR" ] || return 1
-    p1="$(ls -t "$BISYNC_CACHE_DIR"/*"$key"*.path1.lst 2>/dev/null | head -n 1)"
-    p2="$(ls -t "$BISYNC_CACHE_DIR"/*"$key"*.path2.lst 2>/dev/null | head -n 1)"
+    # mapfile invece di `| head -n 1`: head esce subito, ls riceve SIGPIPE e
+    # con pipefail l'assegnazione fallirebbe (uscita dello script con set -e).
+    local -a files=()
+    mapfile -t files < <(ls -t "$BISYNC_CACHE_DIR"/*"$key"*.path1.lst 2>/dev/null)
+    p1="${files[0]:-}"
+    files=()
+    mapfile -t files < <(ls -t "$BISYNC_CACHE_DIR"/*"$key"*.path2.lst 2>/dev/null)
+    p2="${files[0]:-}"
     [ -n "$p1" ] && [ -n "$p2" ] || return 1
 
     printf '%s %s\n' \
@@ -843,7 +859,8 @@ blocked_set() { # file, motivo, tentativo
 }
 
 blocked_field() { # file, chiave
-    sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n 1
+    # awk con exit: niente pipeline con head (SIGPIPE + pipefail).
+    awk -F= -v k="$2" '$1 == k { sub(/^[^=]*=/, ""); print; exit }' "$1" 2>/dev/null
 }
 
 blocked_attempts() { # file
@@ -969,7 +986,7 @@ guard_remove_both() { # local_path, remote_path, nome, elenco_remoto
         fi
     fi
 
-    if printf '%s\n' "$remote_listing" | grep -qxF -- "$name"; then
+    if grep -qxF -- "$name" <<< "$remote_listing"; then
         if guard_purge_remote "$remote" "$name"; then
             GUARD_CHANGED=1
             GUARD_SUMMARY="${GUARD_SUMMARY}${name} (remoto); "
@@ -990,7 +1007,7 @@ guard_migrate_both() { # local_path, remote_path, nome, elenco_remoto, target
     local dst="${target}/${name}"
 
     # 1. Contenuto presente solo sul remote: portato in F4Frank (più recente).
-    if printf '%s\n' "$remote_listing" | grep -qxF -- "$name"; then
+    if grep -qxF -- "$name" <<< "$remote_listing"; then
         mkdir -p "$dst" || return 1
         if ! "$RCLONE_BIN" copy "${remote%/}/${name}" "$dst" \
                 --update --create-empty-src-dirs >/dev/null 2>&1; then
