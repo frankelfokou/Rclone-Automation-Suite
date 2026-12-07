@@ -29,7 +29,7 @@ Il runner termina con codice `0` se tutti i test passano, `1` altrimenti. Ogni t
 | `test_20_watcher.sh` | gate `lsof`, ripresa alla chiusura, evento durante la run, debounce, eventi transitori ignorati (`workspace.json`), retry automatico senza nuovi eventi, rispetto del cooldown, cleanup di FIFO e `inotifywait` |
 | `test_25_healing.sh` | classificazione degli errori (`too_many_deletes`, `retryable`, `auth`, `rate_limit`, `network`, `critical`, `other`), cooldown 15m/1h/6h/24h, firma dei filtri, analisi del danno, merge newest-wins, guard e quarantena, deduplica delle notifiche, assenza di auto-innesco |
 | `test_30_setup_contract.sh` | contratto di `setup.sh`/`unsetup.sh`: directory, file di esclusione, `RCLONE_TEST`, rimozione dei wrapper legacy, logrotate utente, unità, linger, script, modulo `lib/common.sh` e pulizia delle righe cron legacy |
-| `test_40_flags.sh` | `--conflict-resolve newer`, `--resync-mode newer` e fallback con mtime uguali su coppia locale |
+| `test_40_flags.sh` | `--conflict-resolve newer` e `--resync-mode newer` (provati appendendoli alla riga di comando, che vince sul blocco che usa `path1`) e fallback con mtime uguali su coppia locale |
 
 I test dei moduli copiano i file reali (`scripts/lib/common.sh` più l'entrypoint da testare) in una directory temporanea e sovrascrivono `RCLONE_BIN`, `RCLONE_CONFIG_DIR` e `NOTIFY_ENABLED`: nessun `sed` sui sorgenti, quindi il codice verificato è quello che finisce in `~/.bin`.
 

@@ -51,7 +51,7 @@ Il sistema è inoltre **auto-riparante** e non richiede interventi manuali:
 | `--max-delete` | Soglia oltre la quale rclone interrompe le cancellazioni. In `sync` è un numero di file; in `bisync` è una percentuale (default 50%). |
 | `--backup-dir` | Cartella in cui rclone sposta i file che sostituisce o cancella, invece di eliminarli. |
 | `--force` | Bypassa il controllo `--max-delete`: propaga una cancellazione di massa. Nel progetto è usato solo manualmente. |
-| `--conflict-resolve` | Strategia di risoluzione dei conflitti. `newer` fa vincere il file con mtime più recente. |
+| `--conflict-resolve` | Strategia di risoluzione dei conflitti. Il blocco usa `path1`: vince sempre il lato locale, cioè il working tree su cui scrive git. `newer` (mtime più recente) è disponibile ma non usato in produzione. |
 | `--resync-mode` | Lato da cui prendere i file in conflitto durante un `--resync`: `path1` (locale) o `path2` (remote). |
 | `guard` | Insieme di invarianti sulla struttura di una coppia (`GUARD_*` nel file `.env`): voci ammesse, vietate, da migrare. |
 | `quarantena` | Spostamento dei file rimossi in `~/.local/share/rclone-quarantine/<data>/`, conservati 7 giorni invece di essere cancellati subito. |
@@ -620,7 +620,7 @@ Carica `lib/common.sh` e usa le funzioni condivise per validazione, percorsi, lo
 --exclude-from (comune + extra per istanza)
 --check-access --resilient --recover --max-lock 2m
 --fast-list --fix-case --compare modtime
---conflict-resolve newer --conflict-suffix conflict
+--conflict-resolve path1 --conflict-suffix conflict
 --tpslimit 10 --tpslimit-burst 10
 --checkers=16 --transfers=8 --retries 3 --low-level-retries 20 --retries-sleep 5s
 --drive-chunk-size=128M --drive-pacer-min-sleep=10ms
@@ -859,6 +859,8 @@ Il template vive nel repository in `config/exclude_patterns.txt`; `setup.sh` lo 
 
 L'istanza Pro usa un secondo file, `config/exclude_obsidian.txt`, passato con un ulteriore `--exclude-from` tramite `RCLONE_EXCLUDE_EXTRA`. Contiene solo esclusioni del vault: `.obsidian/workspace.json`, `.obsidian/workspace-mobile.json`, `.trash/`, cache. Sono file che Obsidian riscrive in continuazione: sincronizzarli significa un conflitto a ogni run e un watcher che si auto-innesca.
 
+Lo stesso file esclude i **residui di conflitto** (`*.conflict*`, `*.sync-conflict-*`) e le copie `**/.obsidian/workspace.json*`: l'esclusione di `workspace.json` è per nome esatto, quindi `workspace.json.conflict1` non sarebbe coperto e finirebbe su Drive, su Mega e in git.
+
 Formato: un pattern glob per riga, non una regex.
 
 
@@ -899,7 +901,7 @@ La rotazione dei log è affidata a `rclone-logrotate.timer` (livello utente) con
 | Guard degli invarianti | Pro e F4Frank si erano contaminati a vicenda | struttura delle coppie garantita a ogni run |
 | Quarantena 7 giorni | "elimina" non deve significare "irrecuperabile" | le rimozioni restano annullabili |
 | Timer a 5 min | copre il verso remoto→locale | meno chiamate API rispetto a 2 min |
-| `--conflict-resolve newer` | i conflitti restano "tieni entrambi" e si accumulano | vince la versione più recente, il perdente resta `.conflict1` |
+| `--conflict-resolve path1` | i conflitti restano "tieni entrambi" e si accumulano; con `newer` vinceva la modifica più recente, anche quando era quella arrivata da Drive | vince sempre il locale (il working tree di git), il perdente resta `.conflict1` |
 | `--remove-empty-dirs` solo su F4Frank | nel vault le cartelle vuote sono struttura | il vault non viene sfoltito |
 | `--compare modtime` mantenuto | scelta esplicita dell'utente | non confronta la dimensione |
 | `--max-delete` + `--backup-dir` sul backup | il wrapper legacy cancellava 484 file per notte | le cancellazioni di massa sono bloccate e reversibili |
@@ -913,7 +915,7 @@ La rotazione dei log è affidata a `rclone-logrotate.timer` (livello utente) con
 
 - `--remove-empty-dirs` (attivo solo su F4Frank) elimina le directory vuote a ogni run: una cartella appena creata e non ancora popolata può sparire.
 - `--compare modtime` non confronta la dimensione: una modifica di contenuto senza variazione di mtime non viene rilevata.
-- Con `--conflict-resolve newer` il perdente viene rinominato `.conflict1` e conservato: i file di conflitto si accumulano.
+- Con `--conflict-resolve path1` il perdente viene rinominato `.conflict1` e conservato: i file di conflitto si accumulano, ma restano fuori dal sync e da git grazie a `*.conflict*` in `exclude_obsidian.txt`.
 - `lsof +D` costa O(albero): su alberi molto grandi il gate è più lento.
 - La coda inotify del kernel può overfloware su burst enormi (default 16384 eventi); il timer riconcilia comunque.
 - Il verso remoto→locale resta a polling: non esiste un push verso la cartella locale.
@@ -1206,7 +1208,7 @@ systemctl --user start rclone-bisync-watcher@gdrive-f4frank.service
 
 ### 9.6 Test dei nuovi flag (prima di modificarli nel blocco)
 
-`--conflict-resolve newer` e `--resync-mode newer` non sono nel blocco. Per testarli, usare una coppia locale usa-e-getta e appendere il flag alla riga di comando:
+Il blocco di produzione usa `--conflict-resolve path1`; `--resync-mode` non è nel blocco e vale `path1` come default degli script. Per provare un'altra strategia (`newer`, `path2`) usare una coppia locale usa-e-getta e appendere il flag alla riga di comando: in rclone l'ultima occorrenza vince, quindi il flag in coda sostituisce quello del blocco.
 
 ```bash
 BASE="$HOME/bisync-flagtest"

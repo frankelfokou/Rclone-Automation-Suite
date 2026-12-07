@@ -153,8 +153,8 @@ assert_contains "$REPO_ROOT/unsetup.sh" 'lib/common.sh' \
     "unsetup.sh rimuove il modulo comune"
 
 printf '\n-- auto-riparazione e protezioni --\n'
-assert_contains "$REPO_ROOT/scripts/rclone_bisync.sh" "--conflict-resolve newer" \
-    "bisync risolve i conflitti con la versione più recente"
+assert_contains "$REPO_ROOT/scripts/rclone_bisync.sh" "--conflict-resolve path1" \
+    "bisync dà priorità al lato locale (working tree di git) nei conflitti"
 assert_contains "$REPO_ROOT/scripts/rclone_bisync.sh" "--resync-mode" \
     "bisync sceglie il lato da cui ripristinare"
 assert_contains "$REPO_ROOT/scripts/lib/common.sh" "classify_bisync_failure" \

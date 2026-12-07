@@ -76,7 +76,9 @@ build_command() {
         --fast-list
         --fix-case
         --compare modtime
-        --conflict-resolve newer
+        # In un conflitto vince il lato locale (Path1): è il working tree su cui
+        # scrive git. rclone non sa cosa sia git, la regola è "Path1 vince".
+        --conflict-resolve path1
         --conflict-suffix conflict
         --tpslimit 10
         --tpslimit-burst 10

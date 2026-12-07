@@ -23,3 +23,12 @@
 .obsidian/cache/
 .obsidian/plugins/*/data.json.bak
 **/.obsidian/cache/**
+
+# Residui di conflitto: copie generate da rclone (--conflict-suffix) o da
+# Syncthing. Le righe qui sopra escludono il nome esatto, quindi
+# `workspace.json.conflict1` non sarebbe coperto: senza queste righe i residui
+# finiscono su Drive, su Mega e in git.
+**/.obsidian/workspace.json*
+**/.obsidian/workspace-mobile.json*
+*.conflict*
+*.sync-conflict-*
